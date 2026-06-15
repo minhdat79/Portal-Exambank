@@ -16,7 +16,6 @@ Dashmix.onLoad(() =>
             sotinchi: {
               required: !0,
             },
-            // ĐÃ XÓA RÀNG BUỘC CHO sotiet_lt VÀ sotiet_th
           },
           messages: {
             mamonhoc: {
@@ -109,7 +108,6 @@ $(document).ready(function () {
           mamon: mamon,
           tenmon: $("#tenmonhoc").val(),
           sotinchi: $("#sotinchi").val(),
-          // Lấy giá trị, nếu rỗng thì gán bằng 0
           sotietlythuyet: $("#sotiet_lt").val() || 0,
           sotietthuchanh: $("#sotiet_th").val() || 0,
         },
@@ -172,43 +170,56 @@ $(document).ready(function () {
       $("#update_subject").data("id", "");
   });
 
+  // ĐÃ SỬA: Xử lý logic check trùng lặp khi Cập nhật
   $("#update_subject").click(function (e) {
     e.preventDefault();
-    let mamon = $(this).data("id");
-    if ($(".form-add-subject").valid() && checkTonTai(mamon)) {
-      $.ajax({
-        type: "post",
-        url: "./subject/update",
-        data: {
-          id: mamon,
-          mamon: $("#mamonhoc").val(),
-          tenmon: $("#tenmonhoc").val(),
-          sotinchi: $("#sotinchi").val(),
-          // Lấy giá trị, nếu rỗng thì gán bằng 0
-          sotietlythuyet: $("#sotiet_lt").val() || 0,
-          sotietthuchanh: $("#sotiet_th").val() || 0,
-        },
-        success: function (response) {
-          if (response) {
-            $("#modal-add-subject").modal("hide");
-            Dashmix.helpers("jq-notify", {
-              type: "success",
-              icon: "fa fa-check me-1",
-              message: "Cập nhật dự án thành công!",
+    let originalId = $(this).data("id"); // Lấy mã dự án ban đầu
+    let currentId = $("#mamonhoc").val(); // Lấy mã dự án trên ô input
+    
+    // 1. Kiểm tra validation của form trước
+    if ($(".form-add-subject").valid()) {
+        
+        // 2. CHỈ kiểm tra trùng lặp nếu người dùng sửa sang một mã dự án khác
+        let isValid = true;
+        if (currentId != "" && currentId != originalId) {
+            isValid = checkTonTai(currentId);
+        }
+        
+        // 3. Nếu hợp lệ thì mới gọi Ajax cập nhật
+        if (isValid) {
+            $.ajax({
+              type: "post",
+              url: "./subject/update",
+              data: {
+                id: originalId,
+                mamon: currentId,
+                tenmon: $("#tenmonhoc").val(),
+                sotinchi: $("#sotinchi").val(),
+                sotietlythuyet: $("#sotiet_lt").val() || 0,
+                sotietthuchanh: $("#sotiet_th").val() || 0,
+              },
+              success: function (response) {
+                if (response) {
+                  $("#modal-add-subject").modal("hide");
+                  Dashmix.helpers("jq-notify", {
+                    type: "success",
+                    icon: "fa fa-check me-1",
+                    message: "Cập nhật dự án thành công!",
+                  });
+                  mainPagePagination.getPagination(
+                    mainPagePagination.option,
+                    mainPagePagination.valuePage.curPage
+                  );
+                } else {
+                  Dashmix.helpers("jq-notify", {
+                    type: "danger",
+                    icon: "fa fa-times me-1",
+                    message: "Cập nhật dự án không thành công!",
+                  });
+                }
+              },
             });
-            mainPagePagination.getPagination(
-              mainPagePagination.option,
-              mainPagePagination.valuePage.curPage
-            );
-          } else {
-            Dashmix.helpers("jq-notify", {
-              type: "danger",
-              icon: "fa fa-times me-1",
-              message: "Cập nhật dự án không thành công!",
-            });
-          }
-        },
-      });
+        }
     }
   });
 

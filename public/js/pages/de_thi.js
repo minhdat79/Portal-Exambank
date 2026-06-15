@@ -4,7 +4,6 @@ $(document).ready(function () {
   const dethi = "dethi" + made;
   const cautraloi = "cautraloi" + made;
 
-  // Thuật toán xáo trộn mảng ngẫu nhiên (Fisher-Yates)
   function shuffleArray(array) {
     let currentIndex = array.length, randomIndex;
     while (currentIndex !== 0) {
@@ -22,12 +21,13 @@ $(document).ready(function () {
       data: { made: made },
       success: function (response) {
         try {
+
           let questionsData = typeof response === "string" ? JSON.parse(response) : response;
           
           if (!questionsData || questionsData.length === 0) {
               document.body.innerHTML += `<div style="position:fixed; top:40%; left:50%; transform:translate(-50%, -50%); z-index:9999; background:white; padding:30px; border-radius:10px; border:3px solid red; box-shadow: 0 0 20px rgba(0,0,0,0.5); text-align:center;">
                   <h2 style="color:red; margin-bottom:15px;">⚠️ ĐỀ THI NÀY CHƯA CÓ CÂU HỎI!</h2>
-                  <p style="font-size:16px;">Vui lòng nạp thêm câu hỏi vào bài test này.</p>
+                  <p style="font-size:16px;">Vui lòng dùng tài khoản Giảng Viên nạp thêm câu hỏi vào bài test này.<br>(Nếu là đề tự động, hãy đảm bảo ngân hàng câu hỏi không bị rỗng).</p>
                   <a href="./dashboard" class="btn btn-primary mt-3">Quay lại</a>
               </div>`;
               return;
@@ -37,10 +37,9 @@ $(document).ready(function () {
           let savedQuestions = JSON.parse(localStorage.getItem(dethi));
 
           if (currentAns == null || currentAns.length !== questionsData.length || savedQuestions == null) {
-            // Đảo câu hỏi
+
             questionsData = shuffleArray(questionsData);
 
-            // Đảo đáp án
             questionsData.forEach(q => {
               if(q.cautraloi && q.cautraloi.length > 0) {
                 q.cautraloi = shuffleArray(q.cautraloi);
@@ -59,6 +58,11 @@ $(document).ready(function () {
           
         } catch (e) {
            console.error("Lỗi Backend:", e, response);
+           document.body.innerHTML += `<div style="position:fixed; top:40%; left:50%; transform:translate(-50%, -50%); z-index:9999; background:white; padding:30px; border-radius:10px; border:3px solid red; box-shadow: 0 0 20px rgba(0,0,0,0.5); text-align:center;">
+                <h2 style="color:red; margin-bottom:15px;">⚠️ LỖI XỬ LÝ DỮ LIỆU TỪ SERVER!</h2>
+                <p style="font-size:16px;">PHP trả về mã lỗi. Bạn có chép đúng file DeThiModel.php chưa?</p>
+                <a href="./dashboard" class="btn btn-primary mt-3">Quay lại</a>
+            </div>`;
         }
       }
     });
@@ -134,11 +138,9 @@ $(document).ready(function () {
     });
   });
 
-  // HÀM NỘP BÀI CHÍNH
   function nopbai() {
     let dethiCheck = $("#dethicontent").data("id");
     
-    // Tạo lớp phủ mờ chặn người dùng thao tác trong lúc đang gửi API
     $("body").append('<div style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.8);z-index:99999;display:flex;justify-content:center;align-items:center;"><h3>Đang nộp bài...</h3></div>');
 
     $.ajax({
@@ -197,7 +199,6 @@ $(document).ready(function () {
     },
   });
 
-  // CẬP NHẬT 1: HẾT GIỜ ÉP NỘP NGAY LẬP TỨC
   function countDown() {
     var x = setInterval(function () {
       var now = new Date().getTime();
@@ -206,17 +207,6 @@ $(document).ready(function () {
       if (distance <= 0) {
           clearInterval(x); 
           $("#timer").html("00:00:00");
-          
-          Swal.fire({
-            title: "Đã hết thời gian!",
-            text: "Hệ thống tự động thu bài...",
-            icon: "warning",
-            showConfirmButton: false,
-            allowOutsideClick: false
-          });
-          
-          // GỌI HÀM NỘP BÀI TRỰC TIẾP (Không phụ thuộc vào hiệu ứng chờ của Swal)
-          nopbai();
           return;
       }
       
@@ -226,30 +216,4 @@ $(document).ready(function () {
       $("#timer").html((hours < 10 ? "0" : "") + hours + ":" + (minutes < 10 ? "0" : "") + minutes + ":" + (seconds < 10 ? "0" : "") + seconds);
     }, 1000);
   }
-
-  // CẬP NHẬT 2: BẮT SỰ KIỆN CHUYỂN TAB TRÌNH DUYỆT
-  document.addEventListener("visibilitychange", function() {
-    if (document.visibilityState === 'hidden') {
-      
-      // Gọi API cộng thêm số lần vi phạm (tùy chọn)
-      $.ajax({
-        type: "post",
-        url: "./test/chuyentab",
-        data: { made: $("#dethicontent").data("id") }
-      });
-
-      // Hiển thị thông báo phạt
-      Swal.fire({
-        title: "Phát hiện gian lận!",
-        text: "Bạn đã chuyển tab hoặc thu nhỏ trình duyệt. Bài thi bị thu tự động.",
-        icon: "error",
-        showConfirmButton: false,
-        allowOutsideClick: false
-      });
-
-      // ÉP NỘP BÀI LUÔN
-      nopbai();
-    }
-  });
-
 });

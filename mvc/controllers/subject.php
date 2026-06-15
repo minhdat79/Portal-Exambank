@@ -27,7 +27,9 @@ class Subject extends Controller
                     "pagination" => [],
                 ] 
             ]);
-        } else $this->view("single_layout", ["Page" => "error/page_403", "Title" => "Lỗi !"]);
+        } else {
+            $this->view("single_layout", ["Page" => "error/page_403", "Title" => "Lỗi !"]);
+        }
     }
 
     public function add()
@@ -54,10 +56,16 @@ class Subject extends Controller
 
     public function update()
     {
-        $id = $_POST['id'];
-        $mamon = $_POST['mamon'];
-        $tenmon = $_POST['tenmon'];
-        $sotinchi = $_POST['sotinchi'];
+        // Lấy ID gốc được gửi lên (ID của dự án đang sửa)
+        $id = isset($_POST['id']) ? $_POST['id'] : '';
+        
+        // FIX LỖI: Nếu input "Mã môn" bị disabled/rỗng, tự động lấy $id đắp vào 
+        // để không bị mất mã dự án gây lỗi trùng lặp ở Database.
+        $mamon = (isset($_POST['mamon']) && trim($_POST['mamon']) !== '') ? $_POST['mamon'] : $id;
+        
+        $tenmon = isset($_POST['tenmon']) ? $_POST['tenmon'] : '';
+        $sotinchi = isset($_POST['sotinchi']) ? $_POST['sotinchi'] : 0;
+        
         // Gán bằng 0 nếu dữ liệu trống
         $sotietlythuyet = empty($_POST['sotietlythuyet']) ? 0 : $_POST['sotietlythuyet'];
         $sotietthuchanh = empty($_POST['sotietthuchanh']) ? 0 : $_POST['sotietthuchanh'];
@@ -134,3 +142,4 @@ class Subject extends Controller
         return $result;
     }
 }
+?>
